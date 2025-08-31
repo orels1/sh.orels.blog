@@ -1,0 +1,277 @@
+---
+title: 'Simple VRC Project Version Control with Ark'
+created: '2025-08-30'
+tags: [Unity, Version Control, VRChat]
+image: '/img/covers/ark-for-vrc-projects.png'
+imageCredit: 'Photo by Aditya Chinchure / Unsplash'
+imageCreditLink: 'https://unsplash.com/@adityachinchure'
+excerpt: Have you ever broken your VRChat project on accident and wished you had a backup? In this post I go over setting up Ark for version control in your Unity projects.
+---
+
+Have you ever broken your VRChat project on accident and wished you had a backup? Ever forgot to select an armature when exporting from blender losing all of your physbone setup and other in-scene overrides?
+
+Embarrassingly, I find myself having to dig through my backblaze backups to revert the scene file often enough that it really started to feel like I should find a better way.
+
+If you found yourself in the same situation before - hopefully by the end of this post - you can have a reliable, fast and free system in place that completely solves this issue.
+
+If you just want to get to the setup part, jump straight to the [Setting it up](#Setting%20it%20up) section
+
+## Git is not good enough
+
+Being a software developer - the first option I used to go for would be git. And git is great... for code.
+
+That is generally the crux of the issue. While git is amazing for text files - it is pretty miserable for large projects. Understanding Git LFS is simply not an option for the majority of people who simply want something better than `my_scene_final_final_v2`.
+
+There is also an understanding problem, where git is mentally tied to GitHub for most people, so educating people on local-only workflows can be a significant time sink.
+
+And while there are great resources like this post by [Northern Wind](https://www.chunfuchao.com/posts/unity-git-en/) on how to set up and use git with Unity. I am of an opinion that unless you are a software engineer, git is just not the right choice.
+
+That leaves us with a couple of other options: Perforce, Unity Version Control (previously Plastic) and the reason I am writing this to begin with - ARK VCS.
+
+While Perforce and Plastic have their strength - both of them are also totally overkill for local only personal development. Plus they both have storage limitations which should not be a concern for local projects **ever**.
+
+## Switching to Ark
+
+So let's explore Ark, a fairly new version control system (VCS) built primarily with game developers in mind.
+
+First of all, a couple of key highlights:
+
+- Its free for indie developers (under $500k yearly revenue)
+- There is no license or activations for under 3 seats
+- Its fast
+- It is built for projects with huge binary files (textures, meshes, blender files, substance files, etc)
+
+The free and fast points immediately put Ark above all the other options. For simple backup solution for your projects - the VCS should get out of your way as much as possible, and I think Ark achieves that 100%.
+
+It also allows you to scale at your own pace. If you have a NAS (or get a NAS down the line) - you can easily migrate your Ark server to it with just a couple clicks and commands (depending on the server's OS, but all platforms are supported). Or if you'll ever want to start collaborating with others - you can rent a VPS at one of the cloud providers and have a proper distributed version control with file locking in no time.
+
+## Setting it up
+
+So let's get right to it. How do you set up Ark?
+
+First of all - Get it from the official website: https://ark-vcs.com/download.html
+
+Simply extract wherever you like and run the Ark.exe. There is no installation process, it simply runs directly from a single executable.
+
+You will be presented with a dialog to create your first workspace.
+
+### What are workspaces?
+
+Ark structures its data in the following hierarchy:
+
+- `Projects` are at the very top level
+- `Projects` can have many `Branches`
+- `Branches` can be cloned into a `Workspace`
+- `Workspace` can switch between branches at any point
+
+Since we're not going to be doing any branching - all we care about are Projects and Workspaces.
+
+Workspaces are essentially copies of your project, in most cases you will only have a single workspace for each project.
+
+When you set up your first workspace - simply select your Unity project folder.
+
+Then check the "Built-in server" checkbox to run ark in local only mode.
+
+You'll be prompted to set a username and password. Make sure to remember/write those down, so you can easily migrate all your data to a remote server in the future if you choose to do so.
+
+Now that you have your first project set up - we need to set up some ignores.
+
+### Ignoring unnecessary files
+
+While in git managing the `.gitignore` can sometimes be a little frustrating - in Ark it is very easy to do, especially because you can always ignore files down the line, and Ark will nicely clean them up from your future history **without** touching anything on-disk, splendid!
+
+To ignore something in Ark - you simply right-click it, hover over the ignore option and select one of the types of ignore. Usually the first one is what you want, but there are some cases for others as well.
+
+Now we'll go ahead and ignore some of the Unity cruft.
+
+- Right click on the `Library` folder in the left-most panel -> Ignore -> `/Library`
+- Do the same for `Temp`, `Logs`, `obj`, `bin` folders if they exist
+- Now right click on any of the `<SomeFileName>.csproj` files. These are auto-generated by Unity and we don't need to store them. Select `*.csproj` in the ignore menu to ignore any of these wherever they are
+- Now do the same for `<YourProjectName>.sln` in the root project folder
+- Aaaaand you're done!
+
+While, in general, you would want to also ignore the contents of the Packages folder (besides the various `manifest.json` files) - for personal version control/backups I felt like its nice to just have it included, as it makes it easy and fast to roll back. And Ark is so fast to commit files - that it literally doesn't matter!
+
+So I would advise to simply commit all of the Packages folder to simplify both your workflow, and potential collaboration (avoiding the need to add the same repositories to VCC/ALCOM on all machines).
+
+<Collapsible header="VRChat Avatar project specifics">
+
+For VRC Avatar projects - I would also recommend ignoring the following:
+
+- `Packages/com.vrcfury.temp/`
+- `Packages/d4rkpl4y3r.d4rkavataroptimizer/TrashBin.meta`
+- `Packages/d4rkpl4y3r.d4rkavataroptimizer/TrashBin/`
+
+As they contain temporarily files you generally do not need to save
+</Collapsible>
+
+### Ignoring things down the line
+
+If you ever realize that you forgot to ignore something that you dont need to be backing up, e.g. some temporary files that keep finding your way into your every commit. Simply right click -> ignore them at any point in time. Ark will create a removal commit without actually deleting anything, and you can proceed as usual from there.
+
+## First commit
+
+And with that - you're ready to commit!
+
+- Simply right click on the "Changes" header in the middle of the application, then click "Commit..."
+- Type some commit message, the timeless classic "initial commit" works
+- Press "commit" and just watch the progress in the status window roll by
+
+I generally found that even on pretty large projects (~16 Gb) - it took less than a minute to commit everything. And thats the longest it will ever take, as the first commit is always the largest.
+
+## Making Changes
+
+Now that you got your first commit set up - it's time to make some changes!
+
+Feel free to do anything, mess with a scene, add textures, etc etc.
+
+Once you're done - open Ark again (you don't need to keep it running in the background all the time), right click the "Changes" header, and click "Commit..." to save your changes!
+
+That's all you need to do. Just make sure to commit often and you will never need to worry about breaking something.
+
+## Reverting
+
+But let's say you **did** break something. How do you go back?
+
+### If you haven't committed the changes yet
+
+This one is simple
+
+- Select the files you want restored to their previous state in the middle panel (under the "Changes" header)
+- Right click -> "Revert"
+- Confirm that you indeed want your actions reverted
+- Done!
+
+You're now back where you started
+
+### If you have already committed the changes
+
+Let's say you made some changes, published them on VRChat, but something broke and you just want to go back?
+
+This one is a little more involved, depending on what you want to end up with, but let's start with the basics
+
+- Select the version of your project (commit) you want to go back to on the right sidebar, e.g. the one before latest
+- Right click -> "Get changelist"
+- When Ark will be done restoring changes - you'll be back to the older version as if nothing happened
+
+There are a couple of paths forward, but I'll described the easiest one, since we just want to get on our way.
+
+You can create a branch and proceed from there, completely ignoring what just happened as if it never happened.
+
+- Right click the commit you just switch to via "Get Changelist"
+- Select "Branch..."
+- Give your new branch a temporary name, e.g. "bad-update-fix"
+- Click "Branch And Switch"
+
+This can technically be it, but I personally like things to be nice and tidy, so here are a couple steps to make everything a little neater:
+
+- Click the "Switch Branch" button in the top-left corner
+- Right click your previous branch (usually the on e before the currently highlighted one)
+- Select "Edit..."
+- Rename the old branch to something like "(month)-(year)-broken" just so its easy to tell what happened
+- Set that branch to "Inactive" and save by clicking "Edit" in that window
+- Do the same but for your current branch and rename it to "main" or whatever your main branch was called before
+- Continue to work on that branch as if nothing happened
+
+While that might look like a lot, it is pretty rare to need to revert already committed things, and you only need to learn this once.
+
+There are no real downsides to just keeping old branches with a couple broken commits sit there forever.
+While you cannot delete them - they will not really take up any meaningful space outside of just being in your branch list. Which is why it might be useful to give your branches a nice name so you can tell them apart from your current working one.
+
+If you'll want to learn how to fully revert such changes and address potential conflicts - let me know on bluesky or discord. This is a little out of scope for this guide in particular, but I could write a separate post showing some examples if there's interest.
+
+## And that is it
+
+With all of the information above - you should be able to easily version control any of your VRChat, or general Unity projects quickly and easily.
+
+So if something suddenly happens to your project: a bad package upgrade, some tool going rampant, accidentally overwriting the wrong FBX - you'll be able to go back to your previous state and continue working on your projects without skipping a beat.
+
+All without needing to worry about deep intricacies of how the version control system actually works, storage space, quirks of Git LFS, licensing servers, and so on.
+
+If you found this helpful or if you have any questions - please let me know, you can find me in most places, but primarily:
+
+- Bluesky: [bsky.orels.one](https://bsky.orels.one)
+- Discord: [discord.orels.one](https://discord.orels.one)
+
+I'm always down to help or discuss anything related to VRChat creation or general Unity game development ❤️
+
+---
+
+Just to wrap this up - I captured a couple of questions you might have while working with Ark
+
+<Collapsible header="How do I restore a particular older version of a file?">
+
+- Find the file in the files view in the left panel
+- Right click -> "History"
+- Select the version u want from the list
+- Click "Get Revision"
+
+</Collapsible>
+
+<Collapsible header="How do I get a deleted file back after committing the changes?">
+
+- Find the last commit with that file in the right panel
+    - You can inspect which files were touched by the commit by right clicking -> "Open in new Window"
+- Right click that commit and select "Download Changes"
+    - As opposed to "Get Changelist" this essentially applies the included changes to your codebase
+    - Don't worry if there are suddenly conflicts, as we'll skip everything but that one deleted file
+- Right click the file you want to restore in the "Changes" list
+- Select "Commit" and give it a commit message
+- You now have your file back to its last known state
+- You can now right click -> Revert all the other changes you downloaded in the "Changes" list
+
+</Collapsible>
+
+<Collapsible header="How do I temporarily save some work for later?">
+
+It is common to want to do something as a test only to realize that its not really working on, or you just don't have time to finish it yet.
+
+A common approach for such a situation would be to use a branch, but that is often overkill, especially if all your changes are additive, instead of editing something you already had.
+
+In this case - you generally want to use a "Shelf". Shelves are essentially lightweight branches that are much easier to work with.
+
+- Right click on the "Changes" header
+- Give it some comment, e.g. "experimented with some materials"
+- Check the "Revert After Shelving" checkbox
+    - This will immediatelly bring your workspace back to the clean state after shelving
+- You will now have a `[cl:number#1] experimented with some materials` header that contains your changes inside of it
+
+You can now continue with your other work.
+
+If you'll want to go back to your shelved changes - you'll need to do the following
+
+- Right click on the shelf you want to restore
+- Shelf -> Unshelve latest
+- This will apply shelved changes back to your project
+
+From here you can continue editing both files that were a part of the shelf, as well as anything else.
+When you're done - you can re-shelve everything the same way you created the original shelf.
+
+If you ever decide you dont need the shelf anymore: right click on it and select "Delete".
+
+</Collapsible>
+
+<Collapsible header="How do I add another project?">
+
+When working with built-in servers, adding projects might seem a little confusing. But essentially you'll have one server per each project, so as long as you follow these steps - you should be good to go.
+
+- Open Ark and click "Server" on the topbar
+- In the menu that appears - select "Built-In Server" -> Shutdown
+    - This will allow disconnect you from the server set up for your initial project, avoiding any potential confusion
+- Click "File" -> "Create new workspace"
+
+The following steps are exactly the same as the first-time setup
+- Select your project's folder
+- Check the "Built-In Server" checkbox
+- Click "Create"
+- Wait for everything to initialize and set up a password
+
+Now you have another project all ready to go.
+
+When you want to switch back to your previous project, do the following
+
+- On the Ark topbar  "Server" -> "Built-In Server" -> Shutdown
+- "File" -> "Switch Workspace" -> select your other project in the list
+- Once switched - your built-in server should start and you can continue as usual
+
+</Collapsible>
